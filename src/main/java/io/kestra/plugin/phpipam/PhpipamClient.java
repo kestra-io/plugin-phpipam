@@ -3,11 +3,11 @@ package io.kestra.plugin.phpipam;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.kestra.core.http.HttpRequest;
+import io.kestra.core.http.HttpResponse;
 import io.kestra.core.http.client.HttpClient;
 import io.kestra.core.http.client.configurations.HttpConfiguration;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.serializers.JacksonMapper;
-import org.apache.hc.client5.http.impl.TunnelRefusedException;
 
 import java.io.IOException;
 import java.net.URI;
@@ -72,7 +72,7 @@ public class PhpipamClient implements AutoCloseable {
                 Map.of("Authorization", List.of("Basic " + credentials)));
 
             var response = execute(client, request, proxyEndpoint);
-            int status = response.getStatus().getCode();
+            var status = response.getStatus().getCode();
             if (status < 200 || status >= 300) {
                 throw new PhpipamApiException(status, "Failed to acquire session token: "
                     + "unexpected HTTP status " + status + " from " + prefix);
@@ -149,7 +149,7 @@ public class PhpipamClient implements AutoCloseable {
     private <T> PhpipamEnvelope<T> sendRaw(HttpRequest request,
                                            TypeReference<PhpipamEnvelope<T>> type) throws Exception {
         var response = execute(httpClient, request, proxyEndpoint);
-        int status = response.getStatus().getCode();
+        var status = response.getStatus().getCode();
 
         if (status == 404) {
             throw new PhpipamApiException(404, "Resource not found: " + request.getUri().getPath());
@@ -166,17 +166,9 @@ public class PhpipamClient implements AutoCloseable {
         return envelope;
     }
 
-    private static io.kestra.core.http.HttpResponse<String> execute(HttpClient client, HttpRequest request,
+    private static HttpResponse<String> execute(HttpClient client, HttpRequest request,
                                                                     String proxyEndpoint) throws Exception {
-        io.kestra.core.http.HttpResponse<String> response;
-        try {
-            response = client.request(request, String.class);
-        } catch (RuntimeException e) {
-            if (proxyEndpoint != null && e.getCause() instanceof TunnelRefusedException) {
-                throw proxyAuthFailed(proxyEndpoint);
-            }
-            throw e;
-        }
+        var response = client.request(request, String.class);
         if (proxyEndpoint != null && response.getStatus().getCode() == 407) {
             throw proxyAuthFailed(proxyEndpoint);
         }
@@ -193,12 +185,12 @@ public class PhpipamClient implements AutoCloseable {
         if (proxy == null || proxy.getAddress() == null) {
             return null;
         }
-        var address = runContext.render(proxy.getAddress()).as(String.class).orElse(null);
-        if (address == null || address.isEmpty()) {
+        var rAddress = runContext.render(proxy.getAddress()).as(String.class).orElse(null);
+        if (rAddress == null || rAddress.isEmpty()) {
             return null;
         }
-        var port = runContext.render(proxy.getPort()).as(Integer.class).orElse(null);
-        return port == null ? address : address + ":" + port;
+        var rPort = runContext.render(proxy.getPort()).as(Integer.class).orElse(null);
+        return rPort == null ? rAddress : rAddress + ":" + rPort;
     }
 
     private static String stripTrailingSlash(String s) {

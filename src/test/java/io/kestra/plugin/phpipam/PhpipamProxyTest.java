@@ -2,6 +2,8 @@ package io.kestra.plugin.phpipam;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import io.kestra.core.http.client.HttpClientRequestException;
 import io.kestra.core.http.client.configurations.ProxyConfiguration;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.property.Property;
@@ -19,7 +21,9 @@ import java.net.InetAddress;
 import java.net.Proxy;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import javax.net.ssl.SSLHandshakeException;
 import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -71,7 +75,7 @@ class PhpipamProxyTest {
             .run(runContextFactory.of());
 
         assertThat(output.getSections(), hasSize(1));
-        assertThat(proxy.requests, hasItem("AUTHED GET /api/myapp/sections/"));
+        assertThat(proxy.requests, hasItems("DENIED GET /api/myapp/sections/", "AUTHED GET /api/myapp/sections/"));
     }
 
     @Test
@@ -146,7 +150,9 @@ class PhpipamProxyTest {
             .build();
 
         assertThat(task.run(runContextFactory.of()).getSections(), hasSize(1));
-        assertThat(proxy.requests, hasItem("AUTHED CONNECT localhost:" + wireMock.httpsPort()));
+        assertThat(proxy.requests, hasItems(
+            "DENIED CONNECT localhost:" + wireMock.httpsPort(),
+            "AUTHED CONNECT localhost:" + wireMock.httpsPort()));
     }
 
     @Test
@@ -167,6 +173,16 @@ class PhpipamProxyTest {
 
         assertThat(e.getMessage(), containsString("Proxy authentication failed at localhost:" + proxy.port()));
         assertThat(e.getMessage(), not(containsString("wrong-password")));
+    }
+
+    @Test
+    void socks_proxy_type_is_rejected() {
+        var task = sectionsTask(appToken("my-token"), proxyConfig(PROXY_USER, PROXY_PASSWORD, Proxy.Type.SOCKS));
+
+        var e = assertThrows(IllegalArgumentException.class, () -> task.run(runContextFactory.of()));
+
+        assertThat(e.getMessage(), containsString("SOCKS is not supported"));
+        assertThat(proxy.requests, empty());
     }
 
     @Test
@@ -209,7 +225,8 @@ class PhpipamProxyTest {
                 builder.insecureTls(Property.ofValue(insecureTls));
             }
             var task = builder.build();
-            assertThrows(Exception.class, () -> task.run(runContextFactory.of()));
+            var e = assertThrows(HttpClientRequestException.class, () -> task.run(runContextFactory.of()));
+            assertThat(e.getCause(), instanceOf(SSLHandshakeException.class));
         }
 
         var trusting = List.builder()
@@ -229,7 +246,7 @@ class PhpipamProxyTest {
             .willReturn(jsonResponse(WireMockSupport.successListBody("[{\"id\":\"1\",\"name\":\"Main\"}]"))));
     }
 
-    private static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder jsonResponse(String body) {
+    private static ResponseDefinitionBuilder jsonResponse(String body) {
         return aResponse().withHeader("Content-Type", "application/json").withBody(body);
     }
 
@@ -297,7 +314,7 @@ class PhpipamProxyTest {
                 }
                 var headers = new StringBuilder();
                 String auth = null;
-                int contentLength = 0;
+                var contentLength = 0;
                 String line;
                 while ((line = readLine(in)) != null && !line.isEmpty()) {
                     var lower = line.toLowerCase();
@@ -340,13 +357,13 @@ class PhpipamProxyTest {
             if ("CONNECT".equals(method)) {
                 return target;
             }
-            var uri = java.net.URI.create(target);
+            var uri = URI.create(target);
             return uri.getRawPath() + (uri.getRawQuery() != null ? "?" + uri.getRawQuery() : "");
         }
 
         private void forward(InputStream in, OutputStream out, String method, String target,
                              String headers, int contentLength) throws IOException {
-            var uri = java.net.URI.create(target);
+            var uri = URI.create(target);
             try (var upstream = new Socket(InetAddress.getLoopbackAddress(), uri.getPort())) {
                 var up = upstream.getOutputStream();
                 up.write((method + " " + pathOf(method, target) + " HTTP/1.1\r\n" + headers

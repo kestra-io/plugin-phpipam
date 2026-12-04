@@ -9,7 +9,7 @@ All tasks and the trigger require `baseUrl` (the phpIPAM root URL, e.g. `https:/
 - `appToken` — a static App token generated in phpIPAM (sent as the `token` header), or
 - `username` + `password` — credentials used to obtain a per-run session token.
 
-Supplying both modes, or neither, raises a validation error. Optionally set `insecureTls` (default `false`; set to `true` to trust self-signed certificates — development/internal use only). Set `proxy` (`address`, `port`, optional `username`/`password`; `type` defaults to `HTTP`) to route all calls, including the session-token login, through a proxy. Store secrets in [secrets](https://kestra.io/docs/concepts/secret) and set connection properties on each task.
+Supplying both modes, or neither, raises a validation error. Optionally set `insecureTls` (default `false`; set to `true` to trust self-signed certificates — development/internal use only). Set `proxy` (`address`, `port`, optional `username`/`password`; `type` defaults to `HTTP`; `SOCKS` is not supported) to route all calls, including the session-token login, through a proxy. Without `proxy`, the plugin sets none; on Kestra 2.0.12+ the server's `kestra.tasks.http.use-system-proxy` setting may still apply. Store secrets in [secrets](https://kestra.io/docs/concepts/secret) and set connection properties on each task.
 
 ## Tasks
 

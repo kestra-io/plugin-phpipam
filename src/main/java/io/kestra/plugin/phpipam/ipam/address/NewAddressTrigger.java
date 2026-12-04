@@ -99,8 +99,9 @@ public class NewAddressTrigger extends AbstractTrigger
         description = """
             Route all phpIPAM calls, including the session-token login, through a proxy.
             Set `address` and `port`, plus `username` and `password` if the proxy requires Basic authentication.
-            `type` defaults to `HTTP` when `address` is set; `SOCKS` is also supported.
-            When omitted, no proxy is used.
+            `type` defaults to `HTTP` when `address` is set; `SOCKS` is not supported.
+            When omitted, no proxy is configured by the plugin; on Kestra 2.0.12+ the server's
+            `kestra.tasks.http.use-system-proxy` setting may still apply.
             """
     )
     @PluginProperty(group = "connection")

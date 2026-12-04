@@ -90,7 +90,7 @@ tasks:
 
 ## Proxy
 
-Add a `proxy` block to any task or trigger to route all phpIPAM calls (including the session-token login) through an HTTP or SOCKS proxy. `type` defaults to `HTTP` when `address` is set. Basic proxy authentication works for both HTTP and HTTPS phpIPAM instances.
+Add a `proxy` block to any task or trigger to route all phpIPAM calls (including the session-token login) through an HTTP proxy (`SOCKS` is not supported). `type` defaults to `HTTP` when `address` is set. Basic proxy authentication works for both HTTP and HTTPS phpIPAM instances. Without `proxy`, the plugin sets none; on Kestra 2.0.12+ the server's `kestra.tasks.http.use-system-proxy` setting may still apply.
 
 ```yaml
 proxy:

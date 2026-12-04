@@ -70,8 +70,9 @@ public abstract class AbstractPhpipamTask extends Task {
         description = """
             Route all phpIPAM calls, including the session-token login, through a proxy.
             Set `address` and `port`, plus `username` and `password` if the proxy requires Basic authentication.
-            `type` defaults to `HTTP` when `address` is set; `SOCKS` is also supported.
-            When omitted, no proxy is used.
+            `type` defaults to `HTTP` when `address` is set; `SOCKS` is not supported.
+            When omitted, no proxy is configured by the plugin; on Kestra 2.0.12+ the server's
+            `kestra.tasks.http.use-system-proxy` setting may still apply.
             """
     )
     @PluginProperty(group = "connection")
@@ -157,9 +158,13 @@ public abstract class AbstractPhpipamTask extends Task {
         }
 
         if (proxy != null) {
-            var type = runContext.render(proxy.getType()).as(Proxy.Type.class).orElse(Proxy.Type.DIRECT);
+            var rType = runContext.render(proxy.getType()).as(Proxy.Type.class).orElse(Proxy.Type.DIRECT);
+            if (rType == Proxy.Type.SOCKS) {
+                throw new IllegalArgumentException(
+                    "proxy.type SOCKS is not supported by the phpIPAM plugin; use HTTP");
+            }
             // Core defaults the type to DIRECT, which cannot be combined with an address.
-            builder.proxy(type == Proxy.Type.DIRECT && proxy.getAddress() != null
+            builder.proxy(rType == Proxy.Type.DIRECT && proxy.getAddress() != null
                 ? proxy.toBuilder().type(Property.ofValue(Proxy.Type.HTTP)).build()
                 : proxy);
         }
