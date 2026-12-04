@@ -88,6 +88,18 @@ tasks:
     resourceDescription: "Provisioned by Kestra"
 ```
 
+## Proxy
+
+Add a `proxy` block to any task or trigger to route all phpIPAM calls (including the session-token login) through an HTTP or SOCKS proxy. `type` defaults to `HTTP` when `address` is set. Basic proxy authentication works for both HTTP and HTTPS phpIPAM instances.
+
+```yaml
+proxy:
+  address: proxy.example.com
+  port: 3128
+  username: "{{ secret('PROXY_USERNAME') }}"
+  password: "{{ secret('PROXY_PASSWORD') }}"
+```
+
 ## Self-signed TLS
 
 For self-hosted instances with self-signed certificates, add `insecureTls: true` to any task or trigger. Use only in development or trusted internal environments.

@@ -44,6 +44,28 @@ import lombok.experimental.SuperBuilder;
                       appToken: "{{ secret('PHPIPAM_APP_TOKEN') }}"
                     subnetId: "10"
                 """
+        ),
+        @Example(
+            title = "Get first free address through a proxy with Basic authentication",
+            full = true,
+            code = """
+                id: phpipam_address_first_free_proxy
+                namespace: company.team
+                tasks:
+                  - id: first_free
+                    type: io.kestra.plugin.phpipam.ipam.address.FirstFree
+                    baseUrl: "https://ipam.example.com"
+                    appId: myapp
+                    auth:
+                      appToken: "{{ secret('PHPIPAM_APP_TOKEN') }}"
+                    proxy:
+                      type: HTTP
+                      address: proxy.example.com
+                      port: 3128
+                      username: "{{ secret('PROXY_USERNAME') }}"
+                      password: "{{ secret('PROXY_PASSWORD') }}"
+                    subnetId: "10"
+                """
         )
     }
 )
