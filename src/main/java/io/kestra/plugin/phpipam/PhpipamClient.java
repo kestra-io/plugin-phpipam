@@ -78,7 +78,7 @@ public class PhpipamClient implements AutoCloseable {
                     + "unexpected HTTP status " + status + " from " + prefix);
             }
 
-            var envelope = MAPPER.readValue(response.getBody(),
+            var envelope = parseEnvelope(response, prefix,
                 new TypeReference<PhpipamEnvelope<Map<String, Object>>>() {});
 
             if (!envelope.isSuccess()) {
@@ -121,8 +121,7 @@ public class PhpipamClient implements AutoCloseable {
         if (response.getStatus().getCode() == 404) {
             throw new PhpipamApiException(404, "Resource not found at " + path);
         }
-        var envelope = MAPPER.readValue(response.getBody(),
-            new TypeReference<PhpipamEnvelope<Object>>() {});
+        var envelope = parseEnvelope(response, path, new TypeReference<PhpipamEnvelope<Object>>() {});
         if (!envelope.isSuccess()) {
             throw new PhpipamApiException(envelope.getCode(), envelope.getMessage());
         }
@@ -159,15 +158,26 @@ public class PhpipamClient implements AutoCloseable {
                 + " for " + request.getUri().getPath());
         }
 
-        var envelope = MAPPER.<PhpipamEnvelope<T>>readValue(response.getBody(), type);
+        var envelope = parseEnvelope(response, request.getUri().getPath(), type);
         if (!envelope.isSuccess()) {
             throw new PhpipamApiException(envelope.getCode(), envelope.getMessage());
         }
         return envelope;
     }
 
+    // Core HttpClient returns a null body when the response has no entity (204, or a bare 2xx from a proxy).
+    private static <T> PhpipamEnvelope<T> parseEnvelope(HttpResponse<String> response, String path,
+                                                        TypeReference<PhpipamEnvelope<T>> type) throws Exception {
+        var body = response.getBody();
+        if (body == null || body.isBlank()) {
+            throw new PhpipamApiException(response.getStatus().getCode(),
+                "Empty response from phpIPAM API for " + path + ", check baseUrl and the proxy");
+        }
+        return MAPPER.readValue(body, type);
+    }
+
     private static HttpResponse<String> execute(HttpClient client, HttpRequest request,
-                                                                    String proxyEndpoint) throws Exception {
+                                                String proxyEndpoint) throws Exception {
         var response = client.request(request, String.class);
         if (proxyEndpoint != null && response.getStatus().getCode() == 407) {
             throw proxyAuthFailed(proxyEndpoint);

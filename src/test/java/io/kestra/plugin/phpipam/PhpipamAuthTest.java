@@ -121,4 +121,61 @@ class PhpipamAuthTest {
 
         assertThrows(IllegalArgumentException.class, () -> task.run(runContextFactory.of()));
     }
+
+    @Test
+    void empty_body_on_get_throws_actionable_error() {
+        wireMock.stubFor(get(urlEqualTo("/api/myapp/sections/"))
+            .willReturn(aResponse().withStatus(204)));
+
+        var ex = assertThrows(PhpipamApiException.class, () -> sectionList("tok").run(runContextFactory.of()));
+        assertThat(ex.getMessage(), containsString("Empty response from phpIPAM API"));
+    }
+
+    @Test
+    void empty_body_on_login_throws_actionable_error() {
+        wireMock.stubFor(post(urlEqualTo("/api/myapp/user/"))
+            .willReturn(aResponse().withStatus(200)));
+
+        var task = io.kestra.plugin.phpipam.ipam.section.List.builder()
+            .id(UUID.randomUUID().toString())
+            .type(io.kestra.plugin.phpipam.ipam.section.List.class.getName())
+            .baseUrl(Property.ofValue(WireMockSupport.baseUrl(wireMock)))
+            .appId(Property.ofValue("myapp"))
+            .auth(PhpipamAuthentication.builder()
+                .username(Property.ofValue("admin"))
+                .password(Property.ofValue("pass"))
+                .build())
+            .build();
+
+        var ex = assertThrows(PhpipamApiException.class, () -> task.run(runContextFactory.of()));
+        assertThat(ex.getMessage(), containsString("Empty response from phpIPAM API"));
+    }
+
+    @Test
+    void empty_body_on_delete_throws_actionable_error() {
+        wireMock.stubFor(delete(urlEqualTo("/api/myapp/sections/1/"))
+            .willReturn(aResponse().withStatus(204)));
+
+        var task = io.kestra.plugin.phpipam.ipam.section.Delete.builder()
+            .id(UUID.randomUUID().toString())
+            .type(io.kestra.plugin.phpipam.ipam.section.Delete.class.getName())
+            .baseUrl(Property.ofValue(WireMockSupport.baseUrl(wireMock)))
+            .appId(Property.ofValue("myapp"))
+            .auth(PhpipamAuthentication.builder().appToken(Property.ofValue("tok")).build())
+            .sectionId(Property.ofValue("1"))
+            .build();
+
+        var ex = assertThrows(PhpipamApiException.class, () -> task.run(runContextFactory.of()));
+        assertThat(ex.getMessage(), containsString("Empty response from phpIPAM API"));
+    }
+
+    private io.kestra.plugin.phpipam.ipam.section.List sectionList(String token) {
+        return io.kestra.plugin.phpipam.ipam.section.List.builder()
+            .id(UUID.randomUUID().toString())
+            .type(io.kestra.plugin.phpipam.ipam.section.List.class.getName())
+            .baseUrl(Property.ofValue(WireMockSupport.baseUrl(wireMock)))
+            .appId(Property.ofValue("myapp"))
+            .auth(PhpipamAuthentication.builder().appToken(Property.ofValue(token)).build())
+            .build();
+    }
 }
