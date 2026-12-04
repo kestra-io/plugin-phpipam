@@ -1,8 +1,8 @@
 package io.kestra.plugin.phpipam;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
-import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import io.kestra.core.http.client.HttpClientRequestException;
 import io.kestra.core.http.client.configurations.ProxyConfiguration;
 import io.kestra.core.junit.annotations.KestraTest;
@@ -14,6 +14,7 @@ import io.kestra.plugin.phpipam.ipam.section.List;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.*;
 
+import javax.net.ssl.SSLHandshakeException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -23,7 +24,6 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import javax.net.ssl.SSLHandshakeException;
 import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
