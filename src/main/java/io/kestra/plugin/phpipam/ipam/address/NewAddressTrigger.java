@@ -1,6 +1,7 @@
 package io.kestra.plugin.phpipam.ipam.address;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import io.kestra.core.http.client.configurations.ProxyConfiguration;
 import io.kestra.core.models.annotations.Example;
 import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
@@ -93,6 +94,19 @@ public class NewAddressTrigger extends AbstractTrigger
     @PluginProperty(group = "connection")
     private Property<Boolean> insecureTls = Property.ofValue(false);
 
+    @Schema(
+        title = "Proxy configuration",
+        description = """
+            Route all phpIPAM calls, including the session-token login, through a proxy.
+            Set `address` and `port`, plus `username` and `password` if the proxy requires Basic authentication.
+            `type` defaults to `HTTP` when `address` is set; `SOCKS` is not supported.
+            When omitted, no proxy is configured by the plugin; on Kestra 2.0.12+ the server's
+            `kestra.tasks.http.use-system-proxy` setting may still apply.
+            """
+    )
+    @PluginProperty(group = "connection")
+    private ProxyConfiguration proxy;
+
     @Schema(title = "Subnet ID", description = "Numeric ID of the subnet to watch for new addresses.")
     @NotNull
     @PluginProperty(group = "main")
@@ -115,7 +129,7 @@ public class NewAddressTrigger extends AbstractTrigger
         var logger = runContext.logger();
 
         java.util.List<Address> current;
-        try (var client = AbstractPhpipamTask.buildClient(runContext, baseUrl, appId, auth, insecureTls)) {
+        try (var client = AbstractPhpipamTask.buildClient(runContext, baseUrl, appId, auth, insecureTls, proxy)) {
             var rSubnetId = runContext.render(subnetId).as(String.class).orElseThrow();
             try {
                 current = client.get("subnets/" + rSubnetId + "/addresses/",

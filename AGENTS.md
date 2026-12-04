@@ -87,7 +87,7 @@ plugin-phpipam/
 - `version` is a reserved property name in Kestra — never use it in tasks.
 - phpIPAM returns `success:false` on HTTP 200 for failures; `PhpipamClient` maps these to `PhpipamApiException`.
 - Task classes named `List` must use `java.util.List` fully qualified in the same file to avoid ambiguity.
-- `PhpipamClient` intentionally uses `java.net.http.HttpClient` (not the Kestra internal HTTP client) to support trust-all TLS for self-signed certificates on self-hosted instances.
+- `PhpipamClient` uses Kestra's internal `HttpClient` (`io.kestra.core.http.client`), configured once in `AbstractPhpipamTask.buildClient(...)` and shared by the session-token login and the main calls. `insecureTls` maps to `HttpConfiguration.ssl` only when it is `true` (core enables trust-all for any non-null value, even `false`); `proxy` maps to `HttpConfiguration.proxy` (a `DIRECT` type with an address is rewritten to `HTTP`); `followRedirects(false)` and `allowFailed(true)` are intentional so status/envelope mapping stays in `PhpipamClient`. Never log proxy credentials, the `token` header, or Basic credentials.
 
 ## References
 
