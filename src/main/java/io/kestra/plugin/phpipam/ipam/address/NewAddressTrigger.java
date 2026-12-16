@@ -62,7 +62,7 @@ import java.util.stream.Collectors;
                     interval: PT5M
                 tasks:
                   - id: log_new_address
-                    type: io.kestra.core.tasks.log.Log
+                    type: io.kestra.plugin.core.log.Log
                     message: "New address assigned: {{ trigger.ip }} (id={{ trigger.addressId }})"
                 """
         )
